@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Double Integral Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #1e1b4b 0%, #581c87 50%, #831843 100%);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 10;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            color: white;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            color: #e9d5ff;
+            font-size: 1.1rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 1024px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 32px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        }
+
+        .card h2 {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #e9d5ff;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #67e8f9;
+            box-shadow: 0 0 0 3px rgba(103, 232, 249, 0.3);
+        }
+
+        input::placeholder {
+            color: #d8b4fe;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+
+        .btn-order {
+            background: rgba(255, 255, 255, 0.2);
+            color: #e9d5ff;
+        }
+
+        .btn-order.active {
+            background: linear-gradient(135deg, #67e8f9 0%, #3b82f6 100%);
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(103, 232, 249, 0.4);
+        }
+
+        .btn-order:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-calculate {
+            background: linear-gradient(135deg, #ec4899 0%, #f97316 100%);
+            color: white;
+            font-size: 18px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(236, 72, 153, 0.4);
+        }
+
+        .btn-calculate:hover {
+            transform: scale(1.02);
+            box-shadow: 0 6px 20px rgba(236, 72, 153, 0.6);
+        }
+
+        .limits-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .help-text {
+            color: #d8b4fe;
+            font-size: 14px;
+            margin-top: 6px;
+        }
+
+        canvas {
+            width: 100%;
+            border-radius: 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .result-box {
+            background: linear-gradient(135deg, rgba(74, 222, 128, 0.2) 0%, rgba(96, 165, 250, 0.2) 100%);
+            border: 1px solid rgba(134, 239, 172, 0.3);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .result-label {
+            color: #e9d5ff;
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .result-value {
+            color: white;
+            font-size: 36px;
+            font-weight: bold;
+        }
+
+        .step-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s;
+        }
+
+        .step-card:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .step-header {
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .step-number {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #67e8f9 0%, #3b82f6 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(103, 232, 249, 0.4);
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-title {
+            color: #67e8f9;
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        .step-formula {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(103, 232, 249, 0.3);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .step-formula p {
+            color: white;
+            font-family: 'Courier New', monospace;
+            font-size: 18px;
+        }
+
+        .step-detail {
+            color: #e9d5ff;
+            line-height: 1.6;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); }
+            25% { transform: translateY(-20px) translateX(10px); }
+            50% { transform: translateY(-40px) translateX(-10px); }
+            75% { transform: translateY(-20px) translateX(5px); }
+        }
+
+        .particle {
+            position: fixed;
+            border-radius: 50%;
+            background: white;
+            opacity: 0.1;
+            pointer-events: none;
+            animation: float linear infinite;
+        }
+    </style>
+</head>
+<body>
+    <div id="particles"></div>
+    <div class="container">
+        <div class="header">
+            <h1>🧮 Double Integral Calculator</h1>
+            <p>Visualize and compute double integrals with step-by-step solutions</p>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <h2>⚙️ Configuration</h2>
+                
+                <div class="form-group">
+                    <label>Function f(x,y)</label>
+                    <input type="text" id="func" value="x*y" placeholder="e.g., x*y, x^2 + y^2, sin(x)*cos(y)">
+                    <p class="help-text">Use: +, -, *, /, ^, sin, cos, tan, sqrt, exp, log</p>
+                </div>
+
+                <div class="form-group">
+                    <label>Integration Order</label>
+                    <div class="button-group">
+                        <button class="btn btn-order active" id="btn-dydx" onclick="setOrder('dydx')">dy dx</button>
+                        <button class="btn btn-order" id="btn-dxdy" onclick="setOrder('dxdy')">dx dy</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Integration Limits</label>
+                    <div class="limits-grid">
+                        <div>
+                            <label>x min</label>
+                            <input type="text" id="xMin" value="0">
+                        </div>
+                        <div>
+                            <label>x max</label>
+                            <input type="text" id="xMax" value="2">
+                        </div>
+                        <div>
+                            <label>y min</label>
+                            <input type="text" id="yMin" value="0">
+                        </div>
+                        <div>
+                            <label>y max</label>
+                            <input type="text" id="yMax" value="2">
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-calculate" onclick="calculate()">🔬 Calculate Integral</button>
+            </div>
+
+            <div class="card">
+                <h2>📊 3D Surface Visualization</h2>
+                <canvas id="canvas" width="500" height="400"></canvas>
+            </div>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        let order = 'dydx';
+
+        // Create floating particles
+        const particlesContainer = document.getElementById('particles');
+        for (let i = 0; i < 30; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.width = Math.random() * 4 + 2 + 'px';
+            particle.style.height = particle.style.width;
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.top = Math.random() * 100 + '%';
+            particle.style.animationDuration = Math.random() * 10 + 10 + 's';
+            particle.style.animationDelay = Math.random() * 5 + 's';
+            particlesContainer.appendChild(particle);
+        }
+
+        function setOrder(newOrder) {
+            order = newOrder;
+            document.getElementById('btn-dydx').classList.toggle('active', order === 'dydx');
+            document.getElementById('btn-dxdy').classList.toggle('active', order === 'dxdy');
+        }
+
+        function evaluateFunction(expr, x, y) {
+            try {
+                const sanitized = expr
+                    .replace(/\^/g, '**')
+                    .replace(/sin/g, 'Math.sin')
+                    .replace(/cos/g, 'Math.cos')
+                    .replace(/tan/g, 'Math.tan')
+                    .replace(/sqrt/g, 'Math.sqrt')
+                    .replace(/exp/g, 'Math.exp')
+                    .replace(/log/g, 'Math.log');
+                return Function('x', 'y', `return ${sanitized}`)(x, y);
+            } catch (e) {
+                return 0;
+            }
+        }
+
+        function simpsonRule(f, a, b, n = 100) {
+            const h = (b - a) / n;
+            let sum = f(a) + f(b);
+            
+            for (let i = 1; i < n; i++) {
+                const x = a + i * h;
+                sum += (i % 2 === 0 ? 2 : 4) * f(x);
+            }
+            
+            return (h / 3) * sum;
+        }
+
+        function draw3D() {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+
+            ctx.clearRect(0, 0, width, height);
+
+            const gradient = ctx.createLinearGradient(0, 0, width, height);
+            gradient.addColorStop(0, 'rgba(30, 20, 50, 0.9)');
+            gradient.addColorStop(1, 'rgba(10, 10, 30, 0.9)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, width, height);
+
+            try {
+                const func = document.getElementById('func').value;
+                const x1 = parseFloat(document.getElementById('xMin').value) || 0;
+                const x2 = parseFloat(document.getElementById('xMax').value) || 2;
+                const y1 = parseFloat(document.getElementById('yMin').value) || 0;
+                const y2 = parseFloat(document.getElementById('yMax').value) || 2;
+
+                const gridSize = 25;
+                const scale = Math.min(width, height) / 8;
+                const offsetX = width / 2;
+                const offsetY = height * 0.6;
+
+                let minZ = Infinity;
+                let maxZ = -Infinity;
+                const points = [];
+
+                for (let i = 0; i <= gridSize; i++) {
+                    points[i] = [];
+                    for (let j = 0; j <= gridSize; j++) {
+                        const x = x1 + (x2 - x1) * (i / gridSize);
+                        const y = y1 + (y2 - y1) * (j / gridSize);
+                        const z = evaluateFunction(func, x, y);
+                        
+                        if (isFinite(z)) {
+                            minZ = Math.min(minZ, z);
+                            maxZ = Math.max(maxZ, z);
+                            points[i][j] = { x, y, z };
+                        } else {
+                            points[i][j] = { x, y, z: 0 };
+                        }
+                    }
+                }
+
+                const zRange = maxZ - minZ || 1;
+
+                const project = (p) => {
+                    const iso_x = offsetX + (p.x - p.y) * scale * 0.866;
+                    const iso_y = offsetY - (p.x + p.y) * scale * 0.5 - p.z * scale * 0.8;
+                    return { x: iso_x, y: iso_y };
+                };
+
+                for (let i = 0; i < gridSize; i++) {
+                    for (let j = 0; j < gridSize; j++) {
+                        const p1 = points[i][j];
+                        const p2 = points[i + 1][j];
+                        const p3 = points[i + 1][j + 1];
+                        const p4 = points[i][j + 1];
+
+                        const s1 = project(p1);
+                        const s2 = project(p2);
+                        const s3 = project(p3);
+                        const s4 = project(p4);
+
+                        const avgZ = (p1.z + p2.z + p3.z + p4.z) / 4;
+                        const normalized = (avgZ - minZ) / zRange;
+                        
+                        const hue = 200 + normalized * 140;
+                        const lightness = 40 + normalized * 30;
+
+                        ctx.beginPath();
+                        ctx.moveTo(s1.x, s1.y);
+                        ctx.lineTo(s2.x, s2.y);
+                        ctx.lineTo(s3.x, s3.y);
+                        ctx.lineTo(s4.x, s4.y);
+                        ctx.closePath();
+                        
+                        ctx.fillStyle = `hsl(${hue}, 70%, ${lightness}%)`;
+                        ctx.fill();
+                        
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                }
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 14px Arial';
+                
+                const xAxisStart = project({ x: x1, y: y1, z: minZ });
+                const xAxisEnd = project({ x: x2, y: y1, z: minZ });
+                ctx.beginPath();
+                ctx.moveTo(xAxisStart.x, xAxisStart.y);
+                ctx.lineTo(xAxisEnd.x, xAxisEnd.y);
+                ctx.stroke();
+                ctx.fillText('X', xAxisEnd.x + 10, xAxisEnd.y);
+
+                const yAxisStart = project({ x: x1, y: y1, z: minZ });
+                const yAxisEnd = project({ x: x1, y: y2, z: minZ });
+                ctx.beginPath();
+                ctx.moveTo(yAxisStart.x, yAxisStart.y);
+                ctx.lineTo(yAxisEnd.x, yAxisEnd.y);
+                ctx.stroke();
+                ctx.fillText('Y', yAxisEnd.x - 20, yAxisEnd.y);
+
+                const zAxisStart = project({ x: x1, y: y1, z: minZ });
+                const zAxisEnd = project({ x: x1, y: y1, z: maxZ });
+                ctx.beginPath();
+                ctx.moveTo(zAxisStart.x, zAxisStart.y);
+                ctx.lineTo(zAxisEnd.x, zAxisEnd.y);
+                ctx.stroke();
+                ctx.fillText('Z', zAxisEnd.x, zAxisEnd.y - 10);
+
+            } catch (e) {
+                ctx.fillStyle = '#ff6b6b';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('Invalid function or limits', width / 2, height / 2);
+            }
+        }
+
+        function calculate() {
+            const func = document.getElementById('func').value;
+            const x1 = parseFloat(document.getElementById('xMin').value);
+            const x2 = parseFloat(document.getElementById('xMax').value);
+            const y1 = parseFloat(document.getElementById('yMin').value);
+            const y2 = parseFloat(document.getElementById('yMax').value);
+
+            const steps = [];
+            
+            steps.push({
+                title: "Problem Setup",
+                content: `Given function: f(x,y) = ${func}`,
+                detail: `We need to evaluate the double integral over the rectangular region R = [${x1}, ${x2}] × [${y1}, ${y2}]`
+            });
+
+            let result;
+
+            if (order === 'dydx') {
+                steps.push({
+                    title: "Step 1: Write the Double Integral",
+                    content: `∫∫_R f(x,y) dA = ∫[${x1} to ${x2}] ∫[${y1} to ${y2}] ${func} dy dx`,
+                    detail: `Integration order: dy dx means we integrate with respect to y first (inner integral), then x (outer integral)`
+                });
+
+                steps.push({
+                    title: "Step 2: Evaluate Inner Integral (with respect to y)",
+                    content: `For each fixed value of x, compute: ∫[${y1} to ${y2}] ${func} dy`,
+                    detail: `This gives us a function g(x) that depends only on x. We treat x as a constant during this integration.`
+                });
+
+                const sampleX = (x1 + x2) / 2;
+                const innerSample = simpsonRule((y) => evaluateFunction(func, sampleX, y), y1, y2);
+                
+                steps.push({
+                    title: "Step 2a: Sample Inner Integral Calculation",
+                    content: `Example: At x = ${sampleX.toFixed(3)}, the inner integral ≈ ${innerSample.toFixed(6)}`,
+                    detail: `We compute this inner integral for many x values across [${x1}, ${x2}] using numerical integration (Simpson's Rule with 100 subintervals)`
+                });
+
+                result = simpsonRule((x) => {
+                    return simpsonRule((y) => evaluateFunction(func, x, y), y1, y2);
+                }, x1, x2);
+                
+                steps.push({
+                    title: "Step 3: Evaluate Outer Integral (with respect to x)",
+                    content: `∫[${x1} to ${x2}] g(x) dx`,
+                    detail: `Now we integrate the result g(x) from the inner integral over the interval [${x1}, ${x2}]`
+                });
+            } else {
+                steps.push({
+                    title: "Step 1: Write the Double Integral",
+                    content: `∫∫_R f(x,y) dA = ∫[${y1} to ${y2}] ∫[${x1} to ${x2}] ${func} dx dy`,
+                    detail: `Integration order: dx dy means we integrate with respect to x first (inner integral), then y (outer integral)`
+                });
+
+                steps.push({
+                    title: "Step 2: Evaluate Inner Integral (with respect to x)",
+                    content: `For each fixed value of y, compute: ∫[${x1} to ${x2}] ${func} dx`,
+                    detail: `This gives us a function h(y) that depends only on y. We treat y as a constant during this integration.`
+                });
+
+                const sampleY = (y1 + y2) / 2;
+                const innerSample = simpsonRule((x) => evaluateFunction(func, x, sampleY), x1, x2);
+                
+                steps.push({
+                    title: "Step 2a: Sample Inner Integral Calculation",
+                    content: `Example: At y = ${sampleY.toFixed(3)}, the inner integral ≈ ${innerSample.toFixed(6)}`,
+                    detail: `We compute this inner integral for many y values across [${y1}, ${y2}] using numerical integration (Simpson's Rule with 100 subintervals)`
+                });
+
+                result = simpsonRule((y) => {
+                    return simpsonRule((x) => evaluateFunction(func, x, y), x1, x2);
+                }, y1, y2);
+                
+                steps.push({
+                    title: "Step 3: Evaluate Outer Integral (with respect to y)",
+                    content: `∫[${y1} to ${y2}] h(y) dy`,
+                    detail: `Now we integrate the result h(y) from the inner integral over the interval [${y1}, ${y2}]`
+                });
+            }
+
+            steps.push({
+                title: "Step 4: Numerical Integration Method",
+                content: `Using Simpson's Rule for accurate numerical approximation`,
+                detail: `Simpson's Rule: h/3 × [f(x₀) + 4f(x₁) + 2f(x₂) + 4f(x₃) + ... + f(xₙ)] where h = (b-a)/n. We use n=100 subintervals for both inner and outer integrals, giving us high accuracy.`
+            });
+
+            steps.push({
+                title: "Step 5: Computing the Result",
+                content: `Applying Simpson's Rule to both integrals...`,
+                detail: `Inner integral: 100 evaluations per outer variable value. Outer integral: 100 values. Total: ~10,000 function evaluations for accurate result.`
+            });
+
+            steps.push({
+                title: "Step 6: Final Answer",
+                content: `∫∫_R ${func} dA = ${result.toFixed(6)}`,
+                detail: `This represents the volume under the surface z = ${func} over the region R = [${x1}, ${x2}] × [${y1}, ${y2}]`
+            });
+
+            let html = `
+                <div class="card">
+                    <h2>📊 Results & Step-by-Step Solution</h2>
+                    
+                    <div class="result-box">
+                        <div class="result-label">Final Answer:</div>
+                        <div class="result-value">${result.toFixed(6)}</div>
+                    </div>
+            `;
+
+            steps.forEach((step, index) => {
+                html += `
+                    <div class="step-card">
+                        <div class="step-header">
+                            <div class="step-number">${index + 1}</div>
+                            <div class="step-content">
+                                <div class="step-title">${step.title}</div>
+                                <div class="step-formula">
+                                    <p>${step.content}</p>
+                                </div>
+                                <div class="step-detail">${step.detail}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            document.getElementById('results').innerHTML = html;
+         }
+
+        // Draw 3D on load and when inputs change
+        document.addEventListener('DOMContentLoaded', () => {
+            draw3D();
+            document.getElementById('func').addEventListener('input', draw3D);
+            document.getElementById('xMin').addEventListener('input', draw3D);
+            document.getElementById('xMax').addEventListener('input', draw3D);
+            document.getElementById('yMin').addEventListener('input', draw3D);
+            document.getElementById('yMax').addEventListener('input', draw3D);
+        });
+    </script>
+</body>
+</html>
+<a href="index.html">Home</a>
+<a href="EIGEN CALCULATOR.html">EIGEN CALCULATOR</a>
+<a href="MAXIMA AND MINIMA CALCULATOR.html">MAXIMA AND MINIMA CALCULATOR</a>
+<a href="LAGRANGE.html">LAGRANGE</a>
+<a href="GAUSS DIVERGENCE.html">GAUSS DIVERGENCE</a>

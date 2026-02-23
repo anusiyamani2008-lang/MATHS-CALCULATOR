@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lagrange Multiplier Calculator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.0/math.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f5f3ff 0%, #fce7f3 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .header h1 {
+            font-size: 2rem;
+            color: #1f2937;
+        }
+        
+        .icon {
+            width: 32px;
+            height: 32px;
+            color: #9333ea;
+        }
+        
+        .formula-box {
+            background: #faf5ff;
+            border: 2px solid #d8b4fe;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .formula-box h3 {
+            color: #1f2937;
+            margin-bottom: 1rem;
+        }
+        
+        .formula-content {
+            background: white;
+            border: 1px solid #d8b4fe;
+            border-radius: 4px;
+            padding: 1rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+            color: #374151;
+            line-height: 1.8;
+        }
+        
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: #9333ea;
+        }
+        
+        .hint {
+            font-size: 0.75rem;
+            color: #6b7280;
+            margin-top: 0.25rem;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            background: #9333ea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn:hover:not(:disabled) {
+            background: #7e22ce;
+            transform: scale(1.02);
+        }
+        
+        .btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+        
+        .error {
+            background: #fef2f2;
+            border-left: 4px solid #ef4444;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1.5rem;
+        }
+        
+        .error-title {
+            font-weight: 600;
+            color: #991b1b;
+            margin-bottom: 0.25rem;
+        }
+        
+        .error-text {
+            color: #b91c1c;
+            font-size: 0.875rem;
+        }
+        
+        .result-section {
+            margin-top: 1.5rem;
+        }
+        
+        .result-card {
+            background: linear-gradient(135deg, #faf5ff 0%, #fce7f3 100%);
+            border: 2px solid #d8b4fe;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .result-title {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 1rem;
+        }
+        
+        .value-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .value-box {
+            background: white;
+            border-left: 4px solid #9333ea;
+            border-radius: 8px;
+            padding: 1rem;
+        }
+        
+        .value-label {
+            font-size: 0.75rem;
+            color: #6b7280;
+            margin-bottom: 0.25rem;
+        }
+        
+        .value-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #9333ea;
+        }
+        
+        .lambda-box {
+            background: white;
+            border: 2px solid #d8b4fe;
+            border-radius: 8px;
+            padding: 1rem;
+        }
+        
+        .extremum-card {
+            background: #f0fdf4;
+            border: 2px solid #86efac;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .extremum-value {
+            background: white;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .extremum-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #16a34a;
+            margin-top: 0.5rem;
+        }
+        
+        .gradient-card {
+            background: #eff6ff;
+            border: 2px solid #93c5fd;
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+        
+        .equation-box {
+            background: white;
+            border-radius: 8px;
+            padding: 0.75rem;
+            margin-bottom: 0.75rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.75rem;
+        }
+        
+        .example-box {
+            background: #faf5ff;
+            padding: 0.75rem;
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+        }
+        
+        .example-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                </svg>
+                <h1>Lagrange Multiplier Calculator</h1>
+            </div>
+            
+            <div class="formula-box">
+                <h3>Lagrange Method:</h3>
+                <div class="formula-content">
+                    Optimize: f(x, y, z)<br>
+                    Subject to: g(x, y, z) = 0<br>
+                    <br>
+                    <strong>System to solve:</strong><br>
+                    ∇f = λ∇g<br>
+                    ∂f/∂x = λ·∂g/∂x<br>
+                    ∂f/∂y = λ·∂g/∂y<br>
+                    ∂f/∂z = λ·∂g/∂z<br>
+                    g(x, y, z) = 0
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label>Objective Function f(x, y, z)</label>
+                <input type="text" id="objective" value="x^2 + y^2 + z^2" placeholder="e.g., x^2 + y^2 + z^2">
+                <div class="hint">Supported: +, -, *, /, ^ (power), sin(), cos(), tan(), exp(), log(), sqrt(). Variables: x, y, z only.</div>
+            </div>
+            
+            <div class="input-group">
+                <label>Constraint g(x, y, z) = 0</label>
+                <input type="text" id="constraint" value="x + y + z - 3" placeholder="e.g., x + y + z - 3">
+                <div class="hint">Enter as expression. You can use "= 0" or "= constant" or just the expression.</div>
+            </div>
+            
+            <button class="btn" id="calculateBtn" onclick="calculateLagrange()">Find Extrema</button>
+            
+            <div id="error" class="error hidden">
+                <div class="error-title">Error</div>
+                <div class="error-text" id="errorText"></div>
+            </div>
+            
+            <div id="results" class="result-section hidden">
+                <div class="result-card">
+                    <h2 class="result-title">Solution</h2>
+                    <div class="value-grid" id="solutionGrid"></div>
+                    <div class="lambda-box">
+                        <div class="value-label">Lagrange Multiplier (λ):</div>
+                        <div class="value-number" id="lambdaValue"></div>
+                    </div>
+                </div>
+                
+                <div class="extremum-card">
+                    <h2 class="result-title">Extremum Value</h2>
+                    <div class="extremum-value">
+                        <div class="value-label">f(x, y, z) =</div>
+                        <div class="extremum-number" id="extremumValue"></div>
+                    </div>
+                    <div class="extremum-value">
+                        <div class="value-label">Constraint verification: g(x,y,z) ≈</div>
+                        <div style="font-family: monospace; font-size: 0.875rem; color: #374151; margin-top: 0.5rem;" id="constraintVerify"></div>
+                        <div class="hint">(Should be ≈ 0)</div>
+                    </div>
+                </div>
+                
+                <div class="gradient-card">
+                    <h2 class="result-title">Gradient Equations Solved</h2>
+                    <div id="gradientEquations"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h3 style="font-weight: 700; color: #1f2937; margin-bottom: 1rem;">Examples to Try:</h3>
+            <div class="example-box">
+                <div class="example-title">Example 1: Minimize distance to origin</div>
+                <div style="font-size: 0.875rem; color: #374151;">Objective: x^2 + y^2 + z^2</div>
+                <div style="font-size: 0.875rem; color: #374151;">Constraint: x + y + z - 3</div>
+            </div>
+            <div class="example-box">
+                <div class="example-title">Example 2: Maximize volume</div>
+                <div style="font-size: 0.875rem; color: #374151;">Objective: x*y*z</div>
+                <div style="font-size: 0.875rem; color: #374151;">Constraint: x + y + z - 6</div>
+            </div>
+            <div class="example-box">
+                <div class="example-title">Example 3: Constraint with reciprocals</div>
+                <div style="font-size: 0.875rem; color: #374151;">Objective: x^2 + y^2 + z^2</div>
+                <div style="font-size: 0.875rem; color: #374151;">Constraint: (1/x) + (1/y) + (1/z) - 1</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function evaluateFunc(expr, values) {
+            try {
+                let processedExpr = expr
+                    .replace(/\(1\/x\)/g, '(1/x)')
+                    .replace(/\(1\/y\)/g, '(1/y)')
+                    .replace(/\(1\/z\)/g, '(1/z)')
+                    .replace(/1\/x/g, '(1/x)')
+                    .replace(/1\/y/g, '(1/y)')
+                    .replace(/1\/z/g, '(1/z)');
+                
+                return math.evaluate(processedExpr, values);
+            } catch (err) {
+                throw new Error('Invalid function expression: ' + err.message);
+            }
+        }
+
+        function getDerivativeString(expr, variable) {
+            try {
+                let processedExpr = expr
+                    .replace(/1\/x/g, 'x^(-1)')
+                    .replace(/1\/y/g, 'y^(-1)')
+                    .replace(/1\/z/g, 'z^(-1)')
+                    .replace(/\(1\/x\)/g, 'x^(-1)')
+                    .replace(/\(1\/y\)/g, 'y^(-1)')
+                    .replace(/\(1\/z\)/g, 'z^(-1)');
+                
+                let derivative = math.parse(processedExpr);
+                derivative = math.derivative(derivative, variable);
+                return derivative.toString();
+            } catch (err) {
+                throw new Error(`Cannot differentiate with respect to ${variable}: ${err.message}`);
+            }
+        }
+
+        function gaussianElimination(A, b) {
+            const n = A.length;
+            const augmented = A.map((row, i) => [...row, b[i]]);
+
+            for (let i = 0; i < n; i++) {
+                let maxRow = i;
+                for (let k = i + 1; k < n; k++) {
+                    if (Math.abs(augmented[k][i]) > Math.abs(augmented[maxRow][i])) {
+                        maxRow = k;
+                    }
+                }
+
+                [augmented[i], augmented[maxRow]] = [augmented[maxRow], augmented[i]];
+
+                if (Math.abs(augmented[i][i]) < 1e-10) {
+                    return null;
+                }
+
+                for (let k = i + 1; k < n; k++) {
+                    const factor = augmented[k][i] / augmented[i][i];
+                    for (let j = i; j <= n; j++) {
+                        augmented[k][j] -= factor * augmented[i][j];
+                    }
+                }
+            }
+
+            const solution = new Array(n);
+            for (let i = n - 1; i >= 0; i--) {
+                solution[i] = augmented[i][n];
+                for (let j = i + 1; j < n; j++) {
+                    solution[i] -= augmented[i][j] * solution[j];
+                }
+                solution[i] /= augmented[i][i];
+            }
+
+            return solution;
+        }
+
+        function solveSystem(equations, initialGuess, maxIter = 200, tol = 1e-8) {
+            const n = equations.length;
+            let vars = [...initialGuess];
+
+            for (let iter = 0; iter < maxIter; iter++) {
+                const values = { x: vars[0], y: vars[1], z: vars[2], λ: vars[3] };
+                const f = equations.map((eq) => {
+                    try {
+                        return evaluateFunc(eq, values);
+                    } catch (err) {
+                        return 0;
+                    }
+                });
+
+                const norm = Math.sqrt(f.reduce((sum, val) => sum + val * val, 0));
+                if (norm < tol) {
+                    return { solution: vars, converged: true };
+                }
+
+                const h = 1e-6;
+                const jacobian = [];
+
+                for (let i = 0; i < n; i++) {
+                    jacobian[i] = [];
+                    for (let j = 0; j < n; j++) {
+                        const varsAfter = [...vars];
+                        const varsBefore = [...vars];
+                        varsAfter[j] += h;
+                        varsBefore[j] -= h;
+
+                        const valuesAfter = { x: varsAfter[0], y: varsAfter[1], z: varsAfter[2], λ: varsAfter[3] };
+                        const valuesBefore = { x: varsBefore[0], y: varsBefore[1], z: varsBefore[2], λ: varsBefore[3] };
+
+                        const fAfter = evaluateFunc(equations[i], valuesAfter);
+                        const fBefore = evaluateFunc(equations[i], valuesBefore);
+
+                        jacobian[i][j] = (fAfter - fBefore) / (2 * h);
+                    }
+                }
+
+                const delta = gaussianElimination(jacobian, f.map(v => -v));
+                if (!delta) {
+                    return { solution: vars, converged: false };
+                }
+
+                const dampingFactor = 0.5;
+                for (let i = 0; i < n; i++) {
+                    vars[i] += dampingFactor * delta[i];
+                }
+            }
+
+            return { solution: vars, converged: false };
+        }
+
+        async function calculateLagrange() {
+            const btn = document.getElementById('calculateBtn');
+            const errorDiv = document.getElementById('error');
+            const resultsDiv = document.getElementById('results');
+            
+            btn.disabled = true;
+            btn.textContent = 'Calculating...';
+            errorDiv.classList.add('hidden');
+            resultsDiv.classList.add('hidden');
+
+            try {
+                const objective = document.getElementById('objective').value.trim();
+                let constraint = document.getElementById('constraint').value.trim();
+
+                const allowedVars = ['x', 'y', 'z'];
+                const checkForInvalidVars = (expr) => {
+                    const cleaned = expr
+                        .replace(/\d+\.?\d*/g, '')
+                        .replace(/[\+\-\*\/\^\(\)\s]/g, ' ')
+                        .replace(/\bsin\b|\bcos\b|\btan\b|\bexp\b|\blog\b|\bsqrt\b|\babs\b|\bpow\b/g, '')
+                        .replace(/\be\b/g, '')
+                        .replace(/\bpi\b/g, '')
+                        .trim();
+                    
+                    const tokens = cleaned.split(/\s+/).filter(t => t.length > 0);
+                    
+                    for (let token of tokens) {
+                        if (token && !allowedVars.includes(token) && isNaN(token)) {
+                            throw new Error(`Invalid variable "${token}". Only x, y, z are allowed.`);
+                        }
+                    }
+                };
+
+                checkForInvalidVars(objective);
+                checkForInvalidVars(constraint.split('=')[0]);
+
+                if (constraint.includes('=')) {
+                    const parts = constraint.split('=');
+                    if (parts.length === 2) {
+                        const rightSide = parts[1].trim();
+                        if (rightSide === '0') {
+                            constraint = parts[0].trim();
+                        } else {
+                            constraint = `(${parts[0].trim()}) - (${rightSide})`;
+                        }
+                    }
+                }
+
+                evaluateFunc(objective, { x: 1, y: 1, z: 1 });
+                evaluateFunc(constraint, { x: 1, y: 1, z: 1 });
+
+                const df_dx = getDerivativeString(objective, 'x');
+                const df_dy = getDerivativeString(objective, 'y');
+                const df_dz = getDerivativeString(objective, 'z');
+
+                const dg_dx = getDerivativeString(constraint, 'x');
+                const dg_dy = getDerivativeString(constraint, 'y');
+                const dg_dz = getDerivativeString(constraint, 'z');
+
+                const equations = [
+                    `(${df_dx}) - λ*(${dg_dx})`,
+                    `(${df_dy}) - λ*(${dg_dy})`,
+                    `(${df_dz}) - λ*(${dg_dz})`,
+                    constraint
+                ];
+
+                const initialGuesses = [
+                    [1, 1, 1, 1],
+                    [2, 2, 2, 0.5],
+                    [3, 3, 3, 1],
+                    [0.5, 0.5, 0.5, 0.1],
+                    [5, 5, 5, 2],
+                    [1, 2, 3, 0],
+                    [-1, -1, -1, -1],
+                    [4, 4, 4, 1.5],
+                    [-2, -2, -2, 0.5],
+                    [0.1, 0.1, 0.1, 0.01]
+                ];
+
+                let bestSolution = null;
+                let bestResidual = Infinity;
+
+                for (let guess of initialGuesses) {
+                    try {
+                        const result = solveSystem(equations, guess);
+                        
+                        const values = { x: result.solution[0], y: result.solution[1], z: result.solution[2], λ: result.solution[3] };
+                        const residuals = equations.map(eq => Math.abs(evaluateFunc(eq, values)));
+                        const totalResidual = residuals.reduce((a, b) => a + b, 0);
+
+                        if (totalResidual < bestResidual) {
+                            bestResidual = totalResidual;
+                            bestSolution = result.solution;
+                        }
+                    } catch (e) {
+                        // Continue
+                    }
+                }
+
+                if (!bestSolution || bestResidual > 0.01) {
+                    throw new Error('Could not find critical points. Try different functions.');
+                }
+
+                const x = bestSolution[0];
+                const y = bestSolution[1];
+                const z = bestSolution[2];
+                const lambda = bestSolution[3];
+
+                const objectiveValue = evaluateFunc(objective, { x, y, z });
+                const constraintValue = evaluateFunc(constraint, { x, y, z });
+
+                // Display results
+                document.getElementById('solutionGrid').innerHTML = `
+                    <div class="value-box" style="border-left-color: #9333ea;">
+                        <div class="value-label">x =</div>
+                        <div class="value-number" style="color: #9333ea;">${x.toFixed(6)}</div>
+                    </div>
+                    <div class="value-box" style="border-left-color: #ec4899;">
+                        <div class="value-label">y =</div>
+                        <div class="value-number" style="color: #ec4899;">${y.toFixed(6)}</div>
+                    </div>
+                    <div class="value-box" style="border-left-color: #f97316;">
+                        <div class="value-label">z =</div>
+                        <div class="value-number" style="color: #f97316;">${z.toFixed(6)}</div>
+                    </div>
+                `;
+                
+                document.getElementById('lambdaValue').textContent = lambda.toFixed(6);
+                document.getElementById('extremumValue').textContent = objectiveValue.toFixed(6);
+                document.getElementById('constraintVerify').textContent = constraintValue.toFixed(8);
+                
+                document.getElementById('gradientEquations').innerHTML = `
+                    <div class="equation-box">
+                        <div class="value-label">∂f/∂x = λ·∂g/∂x</div>
+                        (${df_dx}) = λ·(${dg_dx})
+                    </div>
+                    <div class="equation-box">
+                        <div class="value-label">∂f/∂y = λ·∂g/∂y</div>
+                        (${df_dy}) = λ·(${dg_dy})
+                    </div>
+                    <div class="equation-box">
+                        <div class="value-label">∂f/∂z = λ·∂g/∂z</div>
+                        (${df_dz}) = λ·(${dg_dz})
+                    </div>
+                    <div class="equation-box" style="border: 2px solid #d8b4fe;">
+                        <div class="value-label">Constraint:</div>
+                        ${constraint} = 0
+                    </div>
+                `;
+                
+                resultsDiv.classList.remove('hidden');
+
+            } catch (err) {
+                document.getElementById('errorText').textContent = err.message || 'Calculation error';
+                errorDiv.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Find Extrema';
+            }
+        }
+    </script>
+</body>
+</html>
+<a href="index.html">Home</a>
+<a href="EIGEN CALCULATOR.html">EIGEN CALCULATOR</a>
+<a href="MAXIMA AND MINIMA CALCULATOR.html">MAXIMA AND MINIMA CALCULATOR</a>
+<a href="DOUBLE INTEGRAL.html">DOUBLE INTEGRAL</a>
+<a href="GAUSS DIVERGENCE.html">GAUSS DIVERGENCE</a>

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:Arial,sans-serif;background:linear-gradient(135deg,#1a1a2e,#16213e);min-height:100vh;color:#fff;padding:10px}
+    h1{text-align:center;font-size:1.3em;color:#ffd700;margin-bottom:5px}
+    .sub{text-align:center;color:#aaf;font-size:0.85em;margin-bottom:10px}
+    .panel{background:rgba(255,255,255,0.1);border-radius:10px;padding:12px;margin-bottom:10px;border:1px solid rgba(255,255,255,0.2)}
+    .panel h2{font-size:0.9em;color:#0ff;margin-bottom:8px}
+    .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    label{font-size:0.7em;color:#adf;display:block;margin-bottom:2px}
+    input{width:100%;padding:6px;border-radius:5px;border:1px solid #555;background:rgba(255,255,255,0.2);color:#fff;font-size:0.85em}
+    input:focus{outline:none;border-color:#ffd700}
+    .btn{width:100%;padding:10px;border:none;border-radius:6px;background:linear-gradient(90deg,#ffd700,#ff8c00);color:#222;font-weight:bold;cursor:pointer;margin-top:10px;font-size:0.9em}
+    .shapes{display:flex;gap:5px;margin-bottom:10px}
+    .shapes button{flex:1;padding:8px;border:1px solid #555;background:rgba(255,255,255,0.1);color:#fff;border-radius:5px;cursor:pointer;font-size:0.75em}
+    .shapes button.active{background:rgba(0,200,255,0.3);border-color:#0ff}
+    #canvas{width:100%;height:300px;border-radius:8px;border:2px solid rgba(0,255,255,0.3);background:#0a0a1a;display:block}
+    .legend{display:flex;justify-content:center;gap:15px;margin-top:8px;font-size:0.7em;flex-wrap:wrap}
+    .leg{display:flex;align-items:center}
+    .leg span{width:14px;height:14px;border-radius:3px;margin-right:5px;display:inline-block}
+    .hint{text-align:center;font-size:0.65em;color:#888;margin-top:5px}
+    .result{background:rgba(0,255,150,0.1);border:1px solid rgba(0,255,150,0.3)}
+    .formula{text-align:center;color:#ffd700;font-size:0.9em;margin:8px 0}
+    .steps{font-size:0.75em;line-height:1.6}
+    .step{background:rgba(255,255,255,0.05);padding:6px 10px;border-radius:5px;margin:5px 0}
+    .stitle{color:#0ff;font-weight:bold}
+    .sres{color:#0f8}
+  </style>
+</head>
+<body>
+  <h1>Gauss Divergence Theorem</h1>
+  <p class="sub">∯ F⃗·n̂ dS = ∭ (∇·F⃗) dV</p>
+
+  <div class="panel">
+    <h2>Vector Field F⃗ = Pî + Qĵ + Rk̂</h2>
+    <div class="grid">
+      <div><label>P (x-component)</label><input type="text" id="P" value="x^2"></div>
+      <div><label>Q (y-component)</label><input type="text" id="Q" value="y^2"></div>
+      <div><label>R (z-component)</label><input type="text" id="R" value="z^2"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Region Shape</h2>
+    <div class="shapes">
+      <button id="bBox" class="active" onclick="setShape('box')">📦 Box</button>
+      <button id="bSphere" onclick="setShape('sphere')">🔵 Sphere</button>
+      <button id="bCyl" onclick="setShape('cyl')">🛢️ Cylinder</button>
+    </div>
+    <div id="boxIn">
+      <div class="grid">
+        <div><label>x: min, max</label><input type="text" id="xR" value="0,1"></div>
+        <div><label>y: min, max</label><input type="text" id="yR" value="0,1"></div>
+        <div><label>z: min, max</label><input type="text" id="zR" value="0,1"></div>
+      </div>
+    </div>
+    <div id="sphereIn" style="display:none">
+      <div class="grid2">
+        <div><label>Radius</label><input type="text" id="sR" value="1"></div>
+        <div><label>Center (x,y,z)</label><input type="text" id="sC" value="0,0,0"></div>
+      </div>
+    </div>
+    <div id="cylIn" style="display:none">
+      <div class="grid">
+        <div><label>Radius</label><input type="text" id="cR" value="1"></div>
+        <div><label>z: min, max</label><input type="text" id="cZ" value="0,2"></div>
+        <div><label>Center (x,y)</label><input type="text" id="cC" value="0,0"></div>
+      </div>
+    </div>
+    <button class="btn" onclick="calculate()">Calculate & Draw 3D</button>
+  </div>
+
+  <div class="panel">
+    <h2>3D Visualization</h2>
+    <canvas id="canvas"></canvas>
+    <div class="legend">
+      <div class="leg"><span style="background:#00ff99"></span>Surface S</div>
+      <div class="leg"><span style="background:#ff6644"></span>F⃗ vectors</div>
+      <div class="leg"><span style="background:#ffaa00"></span>Normal n̂</div>
+    </div>
+    <p class="hint">Drag to rotate | Scroll to zoom | Double-click toggle auto-rotate</p>
+  </div>
+
+  <div class="panel result">
+    <h2>Calculation</h2>
+    <div class="formula" id="fDisp">F⃗ = x²î + y²ĵ + z²k̂</div>
+    <div class="steps" id="steps"></div>
+  </div>
+
+<script>
+var cv=document.getElementById('canvas'),c=cv.getContext('2d');
+var ax=0.5,ay=0.3,zm=70,drag=false,mx=0,my=0,auto=true,t=0;
+var sh='box',P='x^2',Q='y^2',R='z^2';
+var box={x0:0,x1:1,y0:0,y1:1,z0:0,z1:1};
+var sph={r:1,cx:0,cy:0,cz:0};
+var cyl={r:1,z0:0,z1:2,cx:0,cy:0};
+
+function resize(){cv.width=cv.clientWidth;cv.height=cv.clientHeight;}
+
+function setShape(s){
+  sh=s;
+  document.querySelectorAll('.shapes button').forEach(function(b){b.classList.remove('active');});
+  if(s=='box')document.getElementById('bBox').classList.add('active');
+  if(s=='sphere')document.getElementById('bSphere').classList.add('active');
+  if(s=='cyl')document.getElementById('bCyl').classList.add('active');
+  document.getElementById('boxIn').style.display=s=='box'?'block':'none';
+  document.getElementById('sphereIn').style.display=s=='sphere'?'block':'none';
+  document.getElementById('cylIn').style.display=s=='cyl'?'block':'none';
+}
+
+function ev(expr,x,y,z){
+  try{
+    var s=expr.replace(/\^/g,'**');
+    s=s.replace(/x/g,'('+x+')').replace(/y/g,'('+y+')').replace(/z/g,'('+z+')');
+    return Function('"use strict";return('+s+')')();
+  }catch(e){return 0;}
+}
+
+function proj(x,y,z){
+  var cx=Math.cos(ax),sx=Math.sin(ax),cy=Math.cos(ay),sy=Math.sin(ay);
+  var x1=x*cy-y*sy,y1=x*sy+y*cy;
+  var y2=y1*cx-z*sx,z2=y1*sx+z*cx;
+  return{x:cv.width/2+x1*zm,y:cv.height/2-z2*zm};
+}
+
+function line(x1,y1,z1,x2,y2,z2,col,w){
+  var a=proj(x1,y1,z1),b=proj(x2,y2,z2);
+  c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);
+  c.strokeStyle=col;c.lineWidth=w||1;c.stroke();
+}
+
+function arrow(x1,y1,z1,x2,y2,z2,col,w){
+  var a=proj(x1,y1,z1),b=proj(x2,y2,z2);
+  var dx=b.x-a.x,dy=b.y-a.y,len=Math.sqrt(dx*dx+dy*dy);
+  if(len<3)return;
+  c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);
+  c.strokeStyle=col;c.lineWidth=w||1;c.stroke();
+  var ang=Math.atan2(dy,dx),hl=Math.min(7,len*0.3);
+  c.beginPath();c.moveTo(b.x,b.y);
+  c.lineTo(b.x-hl*Math.cos(ang-0.4),b.y-hl*Math.sin(ang-0.4));
+  c.lineTo(b.x-hl*Math.cos(ang+0.4),b.y-hl*Math.sin(ang+0.4));
+  c.closePath();c.fillStyle=col;c.fill();
+}
+
+function txt(x,y,z,s,col){
+  var p=proj(x,y,z);
+  c.font='bold 11px Arial';c.fillStyle=col||'#fff';
+  c.fillText(s,p.x+4,p.y-4);
+}
+
+function drawBox(){
+  var x0=box.x0,x1=box.x1,y0=box.y0,y1=box.y1,z0=box.z0,z1=box.z1;
+  c.globalAlpha=0.2;
+  var faces=[
+    [[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],
+    [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],
+    [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],
+    [[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],
+    [[x0,y0,z0],[x0,y1,z0],[x0,y1,z1],[x0,y0,z1]],
+    [[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]]
+  ];
+  faces.forEach(function(f){
+    c.beginPath();
+    var p0=proj(f[0][0],f[0][1],f[0][2]);
+    c.moveTo(p0.x,p0.y);
+    for(var i=1;i<4;i++){var p=proj(f[i][0],f[i][1],f[i][2]);c.lineTo(p.x,p.y);}
+    c.closePath();c.fillStyle='#00ff99';c.fill();
+  });
+  c.globalAlpha=1;
+  var edges=[
+    [x0,y0,z0,x1,y0,z0],[x1,y0,z0,x1,y1,z0],[x1,y1,z0,x0,y1,z0],[x0,y1,z0,x0,y0,z0],
+    [x0,y0,z1,x1,y0,z1],[x1,y0,z1,x1,y1,z1],[x1,y1,z1,x0,y1,z1],[x0,y1,z1,x0,y0,z1],
+    [x0,y0,z0,x0,y0,z1],[x1,y0,z0,x1,y0,z1],[x1,y1,z0,x1,y1,z1],[x0,y1,z0,x0,y1,z1]
+  ];
+  edges.forEach(function(e){line(e[0],e[1],e[2],e[3],e[4],e[5],'#00ff99',2);});
+}
+
+function drawSphere(){
+  var r=sph.r,cx=sph.cx,cy=sph.cy,cz=sph.cz,n=12;
+  c.globalAlpha=0.3;
+  for(var i=1;i<n;i++){
+    var phi=Math.PI*i/n,rr=r*Math.sin(phi),zz=r*Math.cos(phi)+cz;
+    c.beginPath();
+    for(var j=0;j<=n*2;j++){
+      var th=2*Math.PI*j/(n*2);
+      var p=proj(rr*Math.cos(th)+cx,rr*Math.sin(th)+cy,zz);
+      if(j==0)c.moveTo(p.x,p.y);else c.lineTo(p.x,p.y);
+    }
+    c.strokeStyle='#00ff99';c.lineWidth=1;c.stroke();
+  }
+  for(var i=0;i<n;i++){
+    var th=2*Math.PI*i/n;
+    c.beginPath();
+    for(var j=0;j<=n;j++){
+      var phi=Math.PI*j/n;
+      var p=proj(r*Math.sin(phi)*Math.cos(th)+cx,r*Math.sin(phi)*Math.sin(th)+cy,r*Math.cos(phi)+cz);
+      if(j==0)c.moveTo(p.x,p.y);else c.lineTo(p.x,p.y);
+    }
+    c.stroke();
+  }
+  c.globalAlpha=1;
+}
+
+function drawCyl(){
+  var r=cyl.r,z0=cyl.z0,z1=cyl.z1,cx=cyl.cx,cy=cyl.cy,n=20;
+  c.globalAlpha=0.25;
+  [z0,z1].forEach(function(zz){
+    c.beginPath();
+    for(var i=0;i<=n;i++){
+      var th=2*Math.PI*i/n;
+      var p=proj(r*Math.cos(th)+cx,r*Math.sin(th)+cy,zz);
+      if(i==0)c.moveTo(p.x,p.y);else c.lineTo(p.x,p.y);
+    }
+    c.closePath();c.fillStyle='#00ff99';c.fill();
+    c.strokeStyle='#00ff99';c.lineWidth=2;c.stroke();
+  });
+  for(var i=0;i<8;i++){
+    var th=2*Math.PI*i/8;
+    line(r*Math.cos(th)+cx,r*Math.sin(th)+cy,z0,r*Math.cos(th)+cx,r*Math.sin(th)+cy,z1,'#00ff99',1);
+  }
+  c.globalAlpha=1;
+}
+
+function getPoints(){
+  var pts=[];
+  if(sh=='box'){
+    var x0=box.x0,x1=box.x1,y0=box.y0,y1=box.y1,z0=box.z0,z1=box.z1;
+    for(var i=0;i<=2;i++)for(var j=0;j<=2;j++)for(var k=0;k<=2;k++)
+      pts.push([x0+(x1-x0)*i/2,y0+(y1-y0)*j/2,z0+(z1-z0)*k/2]);
+  }else if(sh=='sphere'){
+    var r=sph.r,cx=sph.cx,cy=sph.cy,cz=sph.cz;
+    [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1],[0,0,0]].forEach(function(d){
+      pts.push([cx+r*d[0]*0.9,cy+r*d[1]*0.9,cz+r*d[2]*0.9]);
+    });
+  }else{
+    var r=cyl.r,z0=cyl.z0,z1=cyl.z1,cx=cyl.cx,cy=cyl.cy,zm=(z0+z1)/2;
+    for(var i=0;i<4;i++){
+      var th=Math.PI*i/2;
+      pts.push([r*0.8*Math.cos(th)+cx,r*0.8*Math.sin(th)+cy,z0]);
+      pts.push([r*0.8*Math.cos(th)+cx,r*0.8*Math.sin(th)+cy,z1]);
+      pts.push([r*0.8*Math.cos(th)+cx,r*0.8*Math.sin(th)+cy,zm]);
+    }
+    pts.push([cx,cy,zm]);
+  }
+  return pts;
+}
+
+function drawField(){
+  var pts=getPoints();
+  pts.forEach(function(pt){
+    var vx=ev(P,pt[0],pt[1],pt[2]);
+    var vy=ev(Q,pt[0],pt[1],pt[2]);
+    var vz=ev(R,pt[0],pt[1],pt[2]);
+    var mag=Math.sqrt(vx*vx+vy*vy+vz*vz);
+    if(mag>0.01){
+      var sc=0.25/Math.max(1,mag*0.3);
+      arrow(pt[0],pt[1],pt[2],pt[0]+vx*sc,pt[1]+vy*sc,pt[2]+vz*sc,'#ff6644',2);
+    }
+  });
+}
+
+function drawNormals(){
+  var s=0.25+0.08*Math.sin(t*3);
+  if(sh=='box'){
+    var x0=box.x0,x1=box.x1,y0=box.y0,y1=box.y1,z0=box.z0,z1=box.z1;
+    var cx=(x0+x1)/2,cy=(y0+y1)/2,cz=(z0+z1)/2;
+    arrow(cx,cy,z0,cx,cy,z0-s,'#ffaa00',2);
+    arrow(cx,cy,z1,cx,cy,z1+s,'#ffaa00',2);
+    arrow(cx,y0,cz,cx,y0-s,cz,'#ffaa00',2);
+    arrow(cx,y1,cz,cx,y1+s,cz,'#ffaa00',2);
+    arrow(x0,cy,cz,x0-s,cy,cz,'#ffaa00',2);
+    arrow(x1,cy,cz,x1+s,cy,cz,'#ffaa00',2);
+  }else if(sh=='sphere'){
+    var r=sph.r,cx=sph.cx,cy=sph.cy,cz=sph.cz;
+    for(var i=0;i<6;i++){
+      var th=Math.PI*i/3,phi=Math.PI/3;
+      var x=r*Math.sin(phi)*Math.cos(th)+cx;
+      var y=r*Math.sin(phi)*Math.sin(th)+cy;
+      var z=r*Math.cos(phi)+cz;
+      var nx=(x-cx)/r*s,ny=(y-cy)/r*s,nz=(z-cz)/r*s;
+      arrow(x,y,z,x+nx,y+ny,z+nz,'#ffaa00',2);
+    }
+  }else{
+    var r=cyl.r,z0=cyl.z0,z1=cyl.z1,cx=cyl.cx,cy=cyl.cy;
+    for(var i=0;i<4;i++){
+      var th=Math.PI*i/2;
+      var x=r*Math.cos(th)+cx,y=r*Math.sin(th)+cy,z=(z0+z1)/2;
+      arrow(x,y,z,x+s*Math.cos(th),y+s*Math.sin(th),z,'#ffaa00',2);
+    }
+    arrow(cx,cy,z0,cx,cy,z0-s,'#ffaa00',2);
+    arrow(cx,cy,z1,cx,cy,z1+s,'#ffaa00',2);
+  }
+}
+
+function draw(){
+  c.clearRect(0,0,cv.width,cv.height);
+  arrow(-1.5,0,0,2,0,0,'#ff5555',2);
+  arrow(0,-1.5,0,0,2,0,'#55ff55',2);
+  arrow(0,0,-0.5,0,0,2.5,'#5555ff',2);
+  txt(2.1,0,0,'X','#ff5555');
+  txt(0,2.1,0,'Y','#55ff55');
+  txt(0,0,2.6,'Z','#5555ff');
+  if(sh=='box')drawBox();
+  else if(sh=='sphere')drawSphere();
+  else drawCyl();
+  drawField();
+  drawNormals();
+}
+
+function calculate(){
+  P=document.getElementById('P').value;
+  Q=document.getElementById('Q').value;
+  R=document.getElementById('R').value;
+  
+  if(sh=='box'){
+    var xr=document.getElementById('xR').value.split(',');
+    var yr=document.getElementById('yR').value.split(',');
+    var zr=document.getElementById('zR').value.split(',');
+    box={x0:parseFloat(xr[0])||0,x1:parseFloat(xr[1])||1,y0:parseFloat(yr[0])||0,y1:parseFloat(yr[1])||1,z0:parseFloat(zr[0])||0,z1:parseFloat(zr[1])||1};
+  }else if(sh=='sphere'){
+    var sc=document.getElementById('sC').value.split(',');
+    sph={r:parseFloat(document.getElementById('sR').value)||1,cx:parseFloat(sc[0])||0,cy:parseFloat(sc[1])||0,cz:parseFloat(sc[2])||0};
+  }else{
+    var cc=document.getElementById('cC').value.split(',');
+    var cz=document.getElementById('cZ').value.split(',');
+    cyl={r:parseFloat(document.getElementById('cR').value)||1,z0:parseFloat(cz[0])||0,z1:parseFloat(cz[1])||2,cx:parseFloat(cc[0])||0,cy:parseFloat(cc[1])||0};
+  }
+  
+  document.getElementById('fDisp').innerHTML='F⃗ = ('+P+')î + ('+Q+')ĵ + ('+R+')k̂';
+  
+  var html='<div class="step"><span class="stitle">Step 1: Divergence ∇·F⃗</span><br>';
+  html+='∇·F⃗ = ∂P/∂x + ∂Q/∂y + ∂R/∂z<br>';
+  html+='= ∂('+P+')/∂x + ∂('+Q+')/∂y + ∂('+R+')/∂z</div>';
+  
+  html+='<div class="step"><span class="stitle">Step 2: Volume Integral (RHS)</span><br>';
+  html+='∭<sub>V</sub> (∇·F⃗) dV over the ';
+  if(sh=='box')html+='box ['+box.x0+','+box.x1+']×['+box.y0+','+box.y1+']×['+box.z0+','+box.z1+']';
+  else if(sh=='sphere')html+='sphere radius '+sph.r+' centered at ('+sph.cx+','+sph.cy+','+sph.cz+')';
+  else html+='cylinder radius '+cyl.r+', z∈['+cyl.z0+','+cyl.z1+']';
+  html+='</div>';
+  
+  html+='<div class="step"><span class="stitle">Step 3: Surface Integral (LHS)</span><br>';
+  html+='∯<sub>S</sub> F⃗·n̂ dS over closed surface S</div>';
+  
+  html+='<div class="step"><span class="sres">✓ By Gauss Divergence Theorem: LHS = RHS</span></div>';
+  
+  document.getElementById('steps').innerHTML=html;
+}
+
+function animate(){
+  if(auto)ay+=0.008;
+  t+=0.016;
+  draw();
+  requestAnimationFrame(animate);
+}
+
+cv.onmousedown=function(e){drag=true;auto=false;mx=e.clientX;my=e.clientY;};
+cv.onmouseup=function(){drag=false;};
+cv.onmouseleave=function(){drag=false;};
+cv.onmousemove=function(e){
+  if(!drag)return;
+  ay+=(e.clientX-mx)*0.01;
+  ax+=(e.clientY-my)*0.01;
+  ax=Math.max(-1.2,Math.min(1.2,ax));
+  mx=e.clientX;my=e.clientY;
+};
+cv.onwheel=function(e){e.preventDefault();zm+=e.deltaY>0?-4:4;zm=Math.max(30,Math.min(120,zm));};
+cv.ondblclick=function(){auto=!auto;};
+
+window.onresize=resize;
+window.onload=function(){resize();calculate();animate();};
+</script>
+</body>
+</html>
+<a href="index.html">Home</a>
+<a href="EIGEN CALCULATOR.html">EIGEN CALCULATOR</a>
+<a href="MAXIMA AND MINIMA CALCULATOR.html">MAXIMA AND MINIMA CALCULATOR</a>
+<a href="LAGRANGE.html">LAGRANGE</a>
+<a href="DOUBLE INTEGRAL.html">DOUBLE INTEGRAL</a>

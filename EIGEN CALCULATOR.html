@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eigenvalue & Eigenvector Calculator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/numeric/1.2.6/numeric.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 900px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .input-section {
+            margin-bottom: 30px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+        
+        .size-input {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        input[type="number"] {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            width: 100px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .matrix-container {
+            margin: 20px 0;
+            overflow-x: auto;
+        }
+        
+        .matrix-grid {
+            display: inline-grid;
+            gap: 8px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+        
+        .matrix-input {
+            width: 80px;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 14px;
+        }
+        
+        .matrix-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .results {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border-left: 5px solid #667eea;
+        }
+        
+        .results h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+        
+        .eigenvalue-block {
+            background: white;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .eigenvalue-block h3 {
+            color: #764ba2;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .value {
+            font-family: 'Courier New', monospace;
+            background: #f0f0f0;
+            padding: 8px 12px;
+            border-radius: 6px;
+            display: inline-block;
+            margin: 5px 0;
+        }
+        
+        .vector {
+            margin-top: 10px;
+        }
+        
+        .vector-component {
+            display: block;
+            margin: 3px 0;
+            padding-left: 20px;
+        }
+        
+        .error {
+            color: #e74c3c;
+            background: #fadbd8;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .example-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .example-btn {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔢 Eigenvalue & Eigenvector Calculator</h1>
+        <p class="subtitle">Calculate eigenvalues and eigenvectors for any n×n matrix</p>
+        
+        <div class="input-section">
+            <div class="size-input">
+                <label for="matrixSize">Matrix Size (n×n):</label>
+                <input type="number" id="matrixSize" min="2" max="10" value="2">
+                <button onclick="generateMatrix()">Generate Matrix</button>
+            </div>
+            
+            <div class="example-buttons">
+                <button class="example-btn" onclick="loadExample1()">Example 2×2</button>
+                <button class="example-btn" onclick="loadExample2()">Example 3×3</button>
+                <button class="example-btn" onclick="loadExample3()">Example with Negatives</button>
+            </div>
+        </div>
+        
+        <div class="matrix-container">
+            <label>Enter Matrix Values:</label>
+            <div id="matrixInputs" class="matrix-grid"></div>
+        </div>
+        
+        <button onclick="calculate()" style="width: 100%; margin-top: 20px;">Calculate Eigenvalues & Eigenvectors</button>
+        
+        <div id="results"></div>
+    </div>
+
+    <script>
+        let matrixSize = 2;
+        
+        function generateMatrix() {
+            matrixSize = parseInt(document.getElementById('matrixSize').value);
+            const container = document.getElementById('matrixInputs');
+            container.innerHTML = '';
+            container.style.gridTemplateColumns = `repeat(${matrixSize}, 80px)`;
+            
+            for (let i = 0; i < matrixSize; i++) {
+                for (let j = 0; j < matrixSize; j++) {
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.className = 'matrix-input';
+                    input.id = `cell-${i}-${j}`;
+                    input.value = '0';
+                    input.step = 'any';
+                    container.appendChild(input);
+                }
+            }
+        }
+        
+        function getMatrixFromInputs() {
+            const matrix = [];
+            for (let i = 0; i < matrixSize; i++) {
+                const row = [];
+                for (let j = 0; j < matrixSize; j++) {
+                    const value = parseFloat(document.getElementById(`cell-${i}-${j}`).value);
+                    row.push(value);
+                }
+                matrix.push(row);
+            }
+            return matrix;
+        }
+        
+        function setMatrixValues(matrix) {
+            matrixSize = matrix.length;
+            document.getElementById('matrixSize').value = matrixSize;
+            generateMatrix();
+            
+            for (let i = 0; i < matrixSize; i++) {
+                for (let j = 0; j < matrixSize; j++) {
+                    document.getElementById(`cell-${i}-${j}`).value = matrix[i][j];
+                }
+            }
+        }
+        
+        function loadExample1() {
+            setMatrixValues([
+                [4, 1],
+                [2, 3]
+            ]);
+        }
+        
+        function loadExample2() {
+            setMatrixValues([
+                [2, 1, 0],
+                [0, 2, 0],
+                [0, 0, 3]
+            ]);
+        }
+        
+        function loadExample3() {
+            setMatrixValues([
+                [1, -2],
+                [-4, 5]
+            ]);
+        }
+        
+        function gcd(a, b) {
+            a = Math.abs(a);
+            b = Math.abs(b);
+            if (a === 0) return b;
+            if (b === 0) return a;
+            while (b !== 0) {
+                let temp = b;
+                b = a % b;
+                a = temp;
+            }
+            return a;
+        }
+        
+        function findGCDOfArray(arr) {
+            if (arr.length === 0) return 1;
+            const nonZero = arr.filter(v => v !== 0);
+            if (nonZero.length === 0) return 1;
+            
+            let result = nonZero[0];
+            for (let i = 1; i < nonZero.length; i++) {
+                result = gcd(result, nonZero[i]);
+            }
+            return result;
+        }
+        
+        function vectorToIntegers(vector) {
+            // Remove very small values (numerical noise)
+            const cleaned = vector.map(v => Math.abs(v) < 1e-10 ? 0 : v);
+            
+            // Check if all zeros
+            if (cleaned.every(v => v === 0)) {
+                return cleaned;
+            }
+            
+            // Find the smallest non-zero absolute value
+            const nonZero = cleaned.filter(v => v !== 0);
+            const minVal = Math.min(...nonZero.map(v => Math.abs(v)));
+            
+            // Scale so smallest value becomes 1, then round
+            const scaled = cleaned.map(v => {
+                if (v === 0) return 0;
+                return Math.round(v / minVal);
+            });
+            
+            // Find GCD of absolute values and reduce
+            const absScaled = scaled.map(v => Math.abs(v));
+            const divisor = findGCDOfArray(absScaled);
+            
+            if (divisor > 1) {
+                return scaled.map(v => v / divisor);
+            }
+            
+            return scaled;
+        }
+        
+        function formatNumber(num) {
+            if (Math.abs(num) < 0.0001) return "0";
+            return num.toFixed(4);
+        }
+        
+        function calculate() {
+            try {
+                const matrix = getMatrixFromInputs();
+                
+                // Validate matrix
+                for (let i = 0; i < matrix.length; i++) {
+                    for (let j = 0; j < matrix[i].length; j++) {
+                        if (isNaN(matrix[i][j])) {
+                            throw new Error('Please enter valid numbers for all matrix entries');
+                        }
+                    }
+                }
+                
+                // Calculate eigenvalues and eigenvectors using numeric.js
+                const result = numeric.eig(matrix);
+                
+                let html = '<div class="results"><h2>Results</h2>';
+                
+                if (result.lambda && result.lambda.x) {
+                    // Real eigenvalues
+                    const eigenvalues = result.lambda.x;
+                    const eigenvectors = result.E.x;
+                    
+                    for (let i = 0; i < eigenvalues.length; i++) {
+                        // Extract eigenvector (column i)
+                        const eigenvector = [];
+                        for (let j = 0; j < eigenvectors.length; j++) {
+                            eigenvector.push(eigenvectors[j][i]);
+                        }
+                        
+                        // Convert to integers
+                        const intVector = vectorToIntegers(eigenvector);
+                        
+                        html += `
+                            <div class="eigenvalue-block">
+                                <h3>Eigenvalue ${i + 1}:</h3>
+                                <div class="value">λ${i + 1} = ${formatNumber(eigenvalues[i])}</div>
+                                <div class="vector">
+                                    <strong>Eigenvector (Integer form):</strong><br>
+                                    <div class="value">[${intVector.join(', ')}]</div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    
+                    // Handle complex eigenvalues if present
+                    if (result.lambda.y && result.lambda.y.some(v => Math.abs(v) > 1e-10)) {
+                        html += '<p style="margin-top: 15px; color: #666;"><em>Note: Some eigenvalues may be complex. Complex eigenvectors are shown with their real parts.</em></p>';
+                    }
+                } else {
+                    html += '<p>No eigenvalues found.</p>';
+                }
+                
+                html += '</div>';
+                document.getElementById('results').innerHTML = html;
+                
+            } catch (error) {
+                document.getElementById('results').innerHTML = `
+                    <div class="error">
+                        <strong>Error:</strong> ${error.message}<br>
+                        Please check your matrix values and try again.
+                    </div>
+                `;
+            }
+        }
+        
+        // Initialize with default 2x2 matrix
+        generateMatrix();
+        loadExample1();
+    </script>
+</body>
+</html>
+<a href="index.html">Home</a>
+<a href="DOUBLE INTEGRAL.html">DOUBLE INTEGRAL</a>
+<a href="MAXIMA AND MINIMA CALCULATOR.html">MAXIMA AND MINIMA CALCULATOR</a>
+<a href="LAGRANGE.html">LAGRANGE</a>
+<a href="GAUSS DIVERGENCE.html">GAUSS DIVERGENCE</a>
